@@ -65,81 +65,32 @@ export function LandingPage() {
 
       {/* Hero */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-22">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800">
-              <Sparkles className="h-3.5 w-3.5" />
-              AI Agents & Intelligent Automation • Food Sustainability Platform
-            </div>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[#0f3d2e] sm:text-5xl lg:text-6xl">
-              Predict Better. <span className="text-emerald-600">Waste Less.</span> Feed More.
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#52665a]">
-              ZeroWaste AI prevents avoidable kitchen waste through statistical demand forecasting
-              and FEFO inventory planning, then coordinates safe, human-approved surplus
-              redistribution to verified NGO partners.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0f3d2e] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-900"
-              >
-                Launch Interactive Demo <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-[#14241b] hover:bg-stone-50"
-              >
-                Register Organization or NGO
-              </Link>
-            </div>
+        <div className="mx-auto max-w-4xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-800">
+            <Sparkles className="h-3.5 w-3.5" />
+            AI Agents & Intelligent Automation • Food Sustainability Platform
           </div>
-
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between border-b border-stone-100 pb-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                  Live Workflow Architecture
-                </span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                  Human-in-the-Loop
-                </span>
-              </div>
-              <div className="mt-5 space-y-4 text-sm">
-                {[
-                  {
-                    step: '01',
-                    title: 'Statistical Demand Forecasting',
-                    desc: 'Day-of-week patterns, 14-day WMA, exam/holiday/event adjustments & WAPE tracking.',
-                  },
-                  {
-                    step: '02',
-                    title: 'FEFO Inventory & Recipe Planning',
-                    desc: 'Detects ingredient shortages, expiring batches, and calculates purchasing needs.',
-                  },
-                  {
-                    step: '03',
-                    title: 'Autonomous Surplus Detection',
-                    desc: 'Monitors prepared − sold − remaining demand to flag surplus early.',
-                  },
-                  {
-                    step: '04',
-                    title: 'Safety Gate & NGO Reassignment',
-                    desc: 'Blocks unsafe food, matches verified NGOs via Haversine scoring, auto-reassigns on rejection.',
-                  },
-                ].map((item) => (
-                  <div key={item.step} className="flex gap-3.5">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xs font-bold text-emerald-800">
-                      {item.step}
-                    </div>
-                    <div>
-                      <div className="font-semibold text-[#14241b]">{item.title}</div>
-                      <div className="text-xs text-[#52665a]">{item.desc}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[#0f3d2e] sm:text-5xl lg:text-6xl">
+            Predict Better. <span className="text-emerald-600">Waste Less.</span> Feed More.
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[#52665a]">
+            ZeroWaste AI prevents avoidable kitchen waste through statistical demand forecasting
+            and FEFO inventory planning, then coordinates safe, human-approved surplus
+            redistribution to verified NGO partners.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0f3d2e] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-900"
+            >
+              Launch Interactive Demo <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-[#14241b] hover:bg-stone-50"
+            >
+              Register Organization or NGO
+            </Link>
           </div>
         </div>
       </section>
