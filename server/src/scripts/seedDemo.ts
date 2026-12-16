@@ -15,11 +15,12 @@ async function main() {
 
   if (fb.enabled && fb.auth) {
     const demoPassword = process.env.DEMO_ACCOUNT_PASSWORD || 'DemoPass@123';
+    const adminPassword = process.env.ADMIN_DEMO_PASSWORD || demoPassword;
     const usersToEnsure = [
-      { uid: DEMO_IDS.providerUserId, email: 'provider@demo.zerowaste.ai', displayName: 'Aarav Sharma (Canteen Manager)' },
-      { uid: DEMO_IDS.ngoAUserId, email: 'ngoa@demo.zerowaste.ai', displayName: 'Meera Nair (NGO A)' },
-      { uid: DEMO_IDS.ngoBUserId, email: 'ngob@demo.zerowaste.ai', displayName: 'Karthik Rao (NGO B)' },
-      { uid: DEMO_IDS.adminUserId, email: 'admin@demo.zerowaste.ai', displayName: 'System Administrator (Demo)' },
+      { uid: DEMO_IDS.providerUserId, email: 'provider@demo.zerowaste.ai', displayName: 'Aarav Sharma (Canteen Manager)', password: demoPassword },
+      { uid: DEMO_IDS.ngoAUserId, email: 'ngoa@demo.zerowaste.ai', displayName: 'Meera Nair (NGO A)', password: demoPassword },
+      { uid: DEMO_IDS.ngoBUserId, email: 'ngob@demo.zerowaste.ai', displayName: 'Karthik Rao (NGO B)', password: demoPassword },
+      { uid: DEMO_IDS.adminUserId, email: 'admin@demo.zerowaste.ai', displayName: 'System Administrator (Demo)', password: adminPassword },
     ];
     for (const u of usersToEnsure) {
       try {
@@ -29,7 +30,7 @@ async function main() {
         await fb.auth.createUser({
           uid: u.uid,
           email: u.email,
-          password: demoPassword,
+          password: u.password,
           displayName: u.displayName,
           emailVerified: true,
         });

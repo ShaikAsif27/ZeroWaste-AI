@@ -1,10 +1,12 @@
 services:
   - type: web
-    name: zerowaste-ai-server
+    name: zerowaste-ai-backend
     runtime: node
+    plan: free
     rootDir: server
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
@@ -12,11 +14,15 @@ services:
         value: 5000
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      - key: ALLOW_DEMO_MODE
+        value: "true"
       - key: CLIENT_ORIGIN
         sync: false
       - key: FIREBASE_PROJECT_ID
         sync: false
-      - key: GOOGLE_APPLICATION_CREDENTIALS
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: LOCAL_AUTH_SECRET
+        generateValue: true

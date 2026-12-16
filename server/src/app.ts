@@ -13,10 +13,22 @@ import { agentAndAnalyticsRoutes, demoRoutes } from './routes/agentAndAnalyticsR
 export function createApp() {
   const app = express();
 
+  app.set('trust proxy', 1);
   app.use(helmet());
+  const allowedOrigins = env.clientOrigin
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
   app.use(
     cors({
-      origin: env.clientOrigin.split(',').map((s) => s.trim()),
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+          return callback(null, true);
+        }
+        return callback(new Error(`CORS origin denied: ${origin}`));
+      },
       credentials: true,
     })
   );

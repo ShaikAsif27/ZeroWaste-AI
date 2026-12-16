@@ -54,9 +54,9 @@ async function bootstrap() {
     }
   }, 60_000);
 
-  const server = app.listen(env.port, () => {
+  const server = app.listen(env.port, '0.0.0.0', () => {
     console.log(
-      `[ZeroWaste AI] Backend listening on http://localhost:${env.port} (storage=${store.mode})`
+      `[ZeroWaste AI] Backend listening on http://0.0.0.0:${env.port} (storage=${store.mode})`
     );
   });
 

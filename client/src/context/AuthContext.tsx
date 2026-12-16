@@ -111,6 +111,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const demoLogin = async (email: string): Promise<UserProfile> => {
+    if (config?.authMode === 'firebase' && isFirebaseClientConfigured && firebaseAuth) {
+      const demoPass = import.meta.env.VITE_DEMO_JUDGE_PASSWORD || '';
+      if (!demoPass) {
+        throw new Error(
+          'Firebase Auth is active: enter the judge demo password in the Email & Password form above.'
+        );
+      }
+      return login(email, demoPass);
+    }
+
     const res = await apiRequest<{
       user: UserProfile;
       organization: OrganizationProfile | null;

@@ -64,6 +64,7 @@ export function LoginPage() {
 
   const handleDemoLogin = async (demoEmail: string) => {
     setError('');
+    setEmail(demoEmail);
     setSubmitting(true);
     try {
       const user = await demoLogin(demoEmail);

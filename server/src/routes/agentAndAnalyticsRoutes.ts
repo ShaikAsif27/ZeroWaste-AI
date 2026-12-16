@@ -24,15 +24,11 @@ import type { FoodCategory, VerificationStatus } from '../types/domain.js';
 export const demoRoutes = Router();
 export const agentAndAnalyticsRoutes = Router();
 
-// --- Public/Dev Demo Endpoints (strictly gated; disabled in production Firebase mode) ---
+// --- Public/Dev Demo Endpoints (strictly gated; local token login disabled in production Firebase mode) ---
 demoRoutes.get('/status', async (_req, res) => {
   const store = getDataStore();
-  const fb = initFirebaseAdmin();
   const settings = (await store.getById('systemSettings', 'default')) || DEFAULT_SYSTEM_SETTINGS;
-  const allowDemo =
-    env.allowDemoMode &&
-    settings.demoModeEnabled &&
-    !(env.nodeEnv === 'production' && fb.enabled);
+  const allowDemo = env.allowDemoMode && settings.demoModeEnabled;
   const accounts =
     env.nodeEnv === 'production'
       ? DEMO_ACCOUNTS_SUMMARY.filter((a) => a.role !== 'admin')
