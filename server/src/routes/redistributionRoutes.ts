@@ -257,32 +257,39 @@ redistributionRoutes.post(
     const updated = await store.runTransaction(async (tx) => {
       const freshWf = await tx.get('surplusWorkflows', wf.id);
       if (!freshWf) throw new Error('Workflow missing');
-      if (freshWf.activeDonationRequestId) {
-        const reqDoc = await tx.get('donationRequests', freshWf.activeDonationRequestId);
-        if (reqDoc && reqDoc.state === 'REQUEST_SENT') {
-          await tx.set('donationRequests', reqDoc.id, {
-            ...reqDoc,
-            state: nextState,
-            status: nextState,
+      const reqDoc = freshWf.activeDonationRequestId
+        ? await tx.get('donationRequests', freshWf.activeDonationRequestId)
+        : null;
+      const ngo =
+        reqDoc && reqDoc.state === 'REQUEST_SENT'
+          ? await tx.get('ngoProfiles', reqDoc.ngoId)
+          : null;
+      const op =
+        reqDoc && reqDoc.state === 'REQUEST_SENT'
+          ? await tx.get('dailyOperations', freshWf.dailyOperationId)
+          : null;
+
+      if (reqDoc && reqDoc.state === 'REQUEST_SENT') {
+        await tx.set('donationRequests', reqDoc.id, {
+          ...reqDoc,
+          state: nextState,
+          status: nextState,
+          updatedAt: now,
+        });
+        if (ngo) {
+          await tx.set('ngoProfiles', ngo.id, {
+            ...ngo,
+            activeReservedCapacity: Math.max(0, ngo.activeReservedCapacity - reqDoc.quantity),
             updatedAt: now,
           });
-          const ngo = await tx.get('ngoProfiles', reqDoc.ngoId);
-          if (ngo) {
-            await tx.set('ngoProfiles', ngo.id, {
-              ...ngo,
-              activeReservedCapacity: Math.max(0, ngo.activeReservedCapacity - reqDoc.quantity),
-              updatedAt: now,
-            });
-          }
-          const op = await tx.get('dailyOperations', freshWf.dailyOperationId);
-          if (op) {
-            const nextReserved = Math.max(0, op.reservedDonationQuantity - reqDoc.quantity);
-            await tx.set('dailyOperations', op.id, {
-              ...op,
-              reservedDonationQuantity: nextReserved,
-              updatedAt: now,
-            });
-          }
+        }
+        if (op) {
+          const nextReserved = Math.max(0, op.reservedDonationQuantity - reqDoc.quantity);
+          await tx.set('dailyOperations', op.id, {
+            ...op,
+            reservedDonationQuantity: nextReserved,
+            updatedAt: now,
+          });
         }
       }
       const closedWf = {

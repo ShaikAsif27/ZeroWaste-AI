@@ -601,95 +601,107 @@ export async function respondToDonationRequest(params: {
       updatedAt: now,
     };
 
-    await tx.set('donationRequests', rejectedReq.id, rejectedReq);
-    await tx.set('ngoProfiles', releasedNgo.id, releasedNgo);
-
     const deadlineValid = Date.parse(wf.safeCollectionDeadline) > Date.now();
     const withinRetryLimit = wf.retryCount < wf.maxRetries;
     const managerApprovalValid = Boolean(wf.managerApproval?.approved && wf.safetyApproved);
 
-    let reassignedReq: DonationRequestRecord | undefined;
-    let finalWf: SurplusWorkflowRecord;
-
-    if (deadlineValid && withinRetryLimit && managerApprovalValid) {
-      const org = await tx.get('organizations', wf.organizationId);
-      const updatedNgoList = allNgos.map((item) => (item.id === releasedNgo.id ? releasedNgo : item));
-      const nextMatches = matchAndRankNgos({
-        providerLatitude: org?.latitude,
-        providerLongitude: org?.longitude,
-        category: wf.category,
-        quantity: req.quantity,
-        safeCollectionDeadline: wf.safeCollectionDeadline,
-        ngos: updatedNgoList,
-        attemptedNgoIds: wf.attemptedNgoIds,
-        weights: settings.ngoScoringWeights,
-      });
-
-      if (nextMatches.recommended) {
-        const nextNgo = await tx.get('ngoProfiles', nextMatches.recommended.ngoId);
-        if (nextNgo && nextNgo.verificationStatus === 'verified') {
-          const responseDeadline = new Date(
-            Math.min(
-              Date.parse(wf.safeCollectionDeadline),
-              Date.now() + settings.defaultDonationResponseTimeoutMinutes * 60 * 1000
-            )
-          ).toISOString();
-
-          reassignedReq = {
-            id: generateId('don'),
-            organizationId: wf.organizationId,
-            createdBy: 'agent',
-            createdAt: now,
-            updatedAt: now,
-            status: 'REQUEST_SENT',
-            surplusWorkflowId: wf.id,
-            providerOrganizationId: wf.organizationId,
-            providerName: org?.name || 'Food Provider',
-            providerAddress: org?.address || '',
+    // Firestore transactions require ALL reads (tx.get) to execute BEFORE any writes (tx.set)
+    const org =
+      deadlineValid && withinRetryLimit && managerApprovalValid
+        ? await tx.get('organizations', wf.organizationId)
+        : null;
+    const updatedNgoList = allNgos.map((item) => (item.id === releasedNgo.id ? releasedNgo : item));
+    const nextMatches =
+      deadlineValid && withinRetryLimit && managerApprovalValid
+        ? matchAndRankNgos({
             providerLatitude: org?.latitude,
             providerLongitude: org?.longitude,
-            ngoId: nextNgo.id,
-            ngoName: nextNgo.name,
-            foodItem: wf.foodItem,
             category: wf.category,
             quantity: req.quantity,
             safeCollectionDeadline: wf.safeCollectionDeadline,
-            responseDeadline,
-            state: 'REQUEST_SENT',
-            idempotencyKey: `reassign_${wf.id}_attempt_${wf.attemptedNgoIds.length + 1}`,
-            managerApprovedBy: wf.managerApproval!.approvedBy,
-            managerApprovedAt: wf.managerApproval!.approvedAt,
-            matchScore: nextMatches.recommended.score,
-            distanceKm: nextMatches.recommended.distanceKm,
-            isApproximateDistance: true,
-            matchReasons: nextMatches.recommended.reasons,
-            attemptNumber: wf.attemptedNgoIds.length + 1,
-            isDemo: wf.isDemo,
-          };
+            ngos: updatedNgoList,
+            attemptedNgoIds: wf.attemptedNgoIds,
+            weights: settings.ngoScoringWeights,
+          })
+        : { recommended: null, alternatives: [], ineligible: [] };
+    const nextNgo = nextMatches.recommended
+      ? await tx.get('ngoProfiles', nextMatches.recommended.ngoId)
+      : null;
 
-          await tx.set('ngoProfiles', nextNgo.id, {
-            ...nextNgo,
-            activeReservedCapacity: nextNgo.activeReservedCapacity + req.quantity,
-            updatedAt: now,
-          });
-          await tx.set('donationRequests', reassignedReq.id, reassignedReq);
+    await tx.set('donationRequests', rejectedReq.id, rejectedReq);
+    await tx.set('ngoProfiles', releasedNgo.id, releasedNgo);
 
-          finalWf = {
-            ...wf,
-            state: 'REQUEST_SENT',
-            status: 'REQUEST_SENT',
-            retryCount: wf.retryCount + 1,
-            recommendedNgo: nextMatches.recommended,
-            alternativeNgos: nextMatches.alternatives,
-            activeDonationRequestId: reassignedReq.id,
-            attemptedNgoIds: [...wf.attemptedNgoIds, nextNgo.id],
-            updatedAt: now,
-          };
-          await tx.set('surplusWorkflows', finalWf.id, finalWf);
+    let reassignedReq: DonationRequestRecord | undefined;
+    let finalWf: SurplusWorkflowRecord;
 
-          return { donationRequest: rejectedReq, workflow: finalWf, reassignedRequest: reassignedReq };
-        }
-      }
+    if (
+      deadlineValid &&
+      withinRetryLimit &&
+      managerApprovalValid &&
+      nextMatches.recommended &&
+      nextNgo &&
+      nextNgo.verificationStatus === 'verified'
+    ) {
+      const responseDeadline = new Date(
+        Math.min(
+          Date.parse(wf.safeCollectionDeadline),
+          Date.now() + settings.defaultDonationResponseTimeoutMinutes * 60 * 1000
+        )
+      ).toISOString();
+
+      reassignedReq = {
+        id: generateId('don'),
+        organizationId: wf.organizationId,
+        createdBy: 'agent',
+        createdAt: now,
+        updatedAt: now,
+        status: 'REQUEST_SENT',
+        surplusWorkflowId: wf.id,
+        providerOrganizationId: wf.organizationId,
+        providerName: org?.name || 'Food Provider',
+        providerAddress: org?.address || '',
+        providerLatitude: org?.latitude,
+        providerLongitude: org?.longitude,
+        ngoId: nextNgo.id,
+        ngoName: nextNgo.name,
+        foodItem: wf.foodItem,
+        category: wf.category,
+        quantity: req.quantity,
+        safeCollectionDeadline: wf.safeCollectionDeadline,
+        responseDeadline,
+        state: 'REQUEST_SENT',
+        idempotencyKey: `reassign_${wf.id}_attempt_${wf.attemptedNgoIds.length + 1}`,
+        managerApprovedBy: wf.managerApproval!.approvedBy,
+        managerApprovedAt: wf.managerApproval!.approvedAt,
+        matchScore: nextMatches.recommended.score,
+        distanceKm: nextMatches.recommended.distanceKm,
+        isApproximateDistance: true,
+        matchReasons: nextMatches.recommended.reasons,
+        attemptNumber: wf.attemptedNgoIds.length + 1,
+        isDemo: wf.isDemo,
+      };
+
+      await tx.set('ngoProfiles', nextNgo.id, {
+        ...nextNgo,
+        activeReservedCapacity: nextNgo.activeReservedCapacity + req.quantity,
+        updatedAt: now,
+      });
+      await tx.set('donationRequests', reassignedReq.id, reassignedReq);
+
+      finalWf = {
+        ...wf,
+        state: 'REQUEST_SENT',
+        status: 'REQUEST_SENT',
+        retryCount: wf.retryCount + 1,
+        recommendedNgo: nextMatches.recommended,
+        alternativeNgos: nextMatches.alternatives,
+        activeDonationRequestId: reassignedReq.id,
+        attemptedNgoIds: [...wf.attemptedNgoIds, nextNgo.id],
+        updatedAt: now,
+      };
+      await tx.set('surplusWorkflows', finalWf.id, finalWf);
+
+      return { donationRequest: rejectedReq, workflow: finalWf, reassignedRequest: reassignedReq };
     }
 
     // No eligible NGO left or expired/retry exhausted: release provider reservation
