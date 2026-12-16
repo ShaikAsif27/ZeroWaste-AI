@@ -1,17 +1,13 @@
-# ZeroWaste AI — Implementation & Build Status
+# ZeroWaste AI — Implementation & Deployment Status
 
 | Phase | Scope | Status | Notes |
 |---|---|---|---|
-| Phase 1 | Architecture, Auth, RBAC, UI Foundation | Completed | Provider, NGO, Admin layouts + Firebase/local dual auth |
-| Phase 2 | Historical Sales, Inventory, Recipes, Forecasting | Completed | CSV validator, edit/delete, FEFO, recipe shortages, WMA/DoW forecasting |
-| Phase 3 | Preparation Plans, Daily Operations, Surplus Detection | Completed | Transactional sales/adjustments/discards + surplus formula |
-| Phase 4 | Food Safety, NGO Matching, Donation Workflow | Completed | 14-state machine, Haversine ranking, rejection reassignment, safe close |
-| Phase 5 | Gemini Function Calling, Agent Tools, Fallback | Completed | 18 tools, Zod validation, cache, quota-safe fallback, governance panel |
-| Phase 6 | Analytics, Notifications, Exports, Apps Script | Completed | Recharts, Workflow Efficiency Comparison, CSV/PDF export, Apps Script |
-| Phase 7 | Demo Workspace, Security Rules, Tests, Browser E2E, Docs | Completed | 13 Vitest specs + 16-step Chrome Playwright E2E + pitch & Git prep |
+| Phase 1–6 | Full-stack app, ML forecast, inventory, safety, NGO matching, Gemini agent, analytics | Completed | Verified locally and in cloud production |
+| Phase 7 | Cloud Firestore + Firebase Auth (`zerowaste-ai-b9cef`) | Completed | `169` isolated demo records + 4 Firebase Auth accounts seeded |
+| Phase 8 | GitHub Publication (`ShaikAsif27/ZeroWaste-AI`) | Completed | Pushed cleanly on `main`; zero secrets tracked |
+| Phase 9 | Render Backend (`zerowaste-ai-backend-jfv3.onrender.com`) | Live | `/api/health` returns `200 OK` (`firestore`, `firebase`, `gemini-3.5-flash-lite`) |
+| Phase 10 | Vercel Frontend (`zerowaste-ai-ten.vercel.app`) | Live | Linked to `main`; 12/12 live Chrome Playwright E2E steps passed |
 
-## Pending Setup Requirements (External Credentials & GitHub Push)
-- **Google Gemini API:** Set `GEMINI_API_KEY` (and `GEMINI_MODEL`) in `server/.env` via Google AI Studio.
-- **Firebase Authentication & Cloud Firestore:** Populate `client/.env` (`VITE_FIREBASE_*`) and `server/.env` (`FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`), deploy `firestore.rules` & `firestore.indexes.json`, and optionally run `npm run seed:demo --workspace=server`.
-- **Google Apps Script (Optional):** Deploy `scripts/apps-script-webhook.gs` and set `APPS_SCRIPT_WEBHOOK_URL` in `server/.env`.
-- **GitHub Remote Push:** Create `ZeroWaste-AI` under `ShaikAsif27` and push the prepared local Git commits.
+## Optional Post-Deployment Notes
+- Free-tier Render Web Services sleep after ~15 minutes of inactivity; the first request after idle takes ~15–30 seconds to wake.
+- If you haven't already published `firestore.rules` and `firestore.indexes.json` in Firebase Console or via `firebase login`, run `npx firebase login` then `npx firebase deploy --only firestore:rules,firestore.indexes --project zerowaste-ai-b9cef`.
