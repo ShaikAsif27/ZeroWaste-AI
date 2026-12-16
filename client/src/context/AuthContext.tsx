@@ -47,14 +47,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let unsubscribe: (() => void) | undefined;
 
     async function init() {
+      let delegatedToFirebaseListener = false;
       try {
         const cfg = await apiRequest<AppConfigInfo>('/auth/config');
         if (mounted) setConfig(cfg);
 
         if (cfg.authMode === 'firebase' && isFirebaseClientConfigured && firebaseAuth) {
-          onAuthStateChanged(firebaseAuth, async (fbUser) => {
+          delegatedToFirebaseListener = true;
+          unsubscribe = onAuthStateChanged(firebaseAuth, async (fbUser) => {
             if (!mounted) return;
             if (fbUser) {
               await refreshProfile();
@@ -64,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setUser(null);
               setOrganization(null);
             }
-            setLoading(false);
+            if (mounted) setLoading(false);
           });
           return;
         }
@@ -75,13 +78,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Backend offline or unauthenticated
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted && !delegatedToFirebaseListener) setLoading(false);
       }
     }
 
     init();
     return () => {
       mounted = false;
+      unsubscribe?.();
     };
   }, [refreshProfile]);
 

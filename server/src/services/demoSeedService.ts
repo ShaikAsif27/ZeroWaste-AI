@@ -96,9 +96,11 @@ export async function resetAndSeedDemoWorkspace(): Promise<{
     'auditLogs',
   ] as const;
 
-  for (const col of collectionsToClean) {
-    await store.deleteWhere(col, (item: any) => item.isDemo === true);
-  }
+  await Promise.all(
+    collectionsToClean.map((col) =>
+      store.deleteWhere(col, (item: any) => item.isDemo === true)
+    )
+  );
 
   const now = new Date().toISOString();
   const demoPassHash = hashPassword('DemoPass@123');
@@ -499,7 +501,8 @@ export async function resetAndSeedDemoWorkspace(): Promise<{
     seededRecords++;
   }
 
-  // 8. Historical Sales: 75 days across 3 items covering normal, weekend, exam, holiday, college_event
+  // 8. Historical Sales: 75 days across 2 items covering normal, weekend, exam, holiday, college_event
+  const historicalRecords: HistoricalSaleRecord[] = [];
   for (let daysAgo = 75; daysAgo >= 1; daysAgo--) {
     const dateStr = formatDateOffset(daysAgo);
     const d = new Date(`${dateStr}T00:00:00Z`);
@@ -522,12 +525,11 @@ export async function resetAndSeedDemoWorkspace(): Promise<{
       demandFactor = 1.28;
     }
 
-    // Gradual upward trend over recent weeks
     const trendBoost = 1 + ((75 - daysAgo) / 75) * 0.08;
     const dayBoost = dow === 5 ? 1.15 : dow === 3 ? 1.05 : 1.0;
 
     const biryaniSold = Math.round(215 * demandFactor * dayBoost * trendBoost);
-    const biryaniPrep = Math.round(biryaniSold * 1.14); // Historical over-preparation (~14% excess)
+    const biryaniPrep = Math.round(biryaniSold * 1.14);
 
     const paneerSold = Math.round(135 * demandFactor * trendBoost);
     const paneerPrep = Math.round(paneerSold * 1.12);
@@ -556,7 +558,7 @@ export async function resetAndSeedDemoWorkspace(): Promise<{
     ];
 
     for (const row of rows) {
-      const rec: HistoricalSaleRecord = {
+      historicalRecords.push({
         id: generateId('hist'),
         organizationId: DEMO_IDS.providerOrgId,
         createdBy: DEMO_IDS.providerUserId,
@@ -572,10 +574,14 @@ export async function resetAndSeedDemoWorkspace(): Promise<{
         eventType,
         source: 'demo_seed',
         isDemo: true,
-      };
-      await store.upsert('historicalSales', rec.id, rec);
-      seededRecords++;
+      });
     }
+  }
+
+  for (let i = 0; i < historicalRecords.length; i += 25) {
+    const chunk = historicalRecords.slice(i, i + 25);
+    await Promise.all(chunk.map((rec) => store.upsert('historicalSales', rec.id, rec)));
+    seededRecords += chunk.length;
   }
 
   const todayStr = new Date().toISOString().slice(0, 10);

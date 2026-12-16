@@ -39,31 +39,32 @@ demoRoutes.get('/status', async (_req, res) => {
   });
 });
 
-demoRoutes.post('/reset', async (req, res) => {
-  const store = getDataStore();
-  const fb = initFirebaseAdmin();
-  const settings = (await store.getById('systemSettings', 'default')) || DEFAULT_SYSTEM_SETTINGS;
-  if (!env.allowDemoMode || !settings.demoModeEnabled) {
-    res.status(403).json({ error: 'Demonstration mode is disabled.' });
-    return;
-  }
-  // In production or Firebase mode, require authenticated admin verification before resetting demo data
-  if (env.nodeEnv === 'production' || fb.enabled) {
-    await new Promise<void>((resolve, reject) => {
-      authenticate(req as AuthenticatedRequest, res, (err?: any) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
-    if (res.headersSent) return;
-    if ((req as AuthenticatedRequest).user?.role !== 'admin') {
+demoRoutes.post(
+  '/reset',
+  async (req, res, next) => {
+    const store = getDataStore();
+    const fb = initFirebaseAdmin();
+    const settings = (await store.getById('systemSettings', 'default')) || DEFAULT_SYSTEM_SETTINGS;
+    if (!env.allowDemoMode || !settings.demoModeEnabled) {
+      res.status(403).json({ error: 'Demonstration mode is disabled.' });
+      return;
+    }
+    if (env.nodeEnv === 'production' || fb.enabled) {
+      authenticate(req as AuthenticatedRequest, res, next);
+      return;
+    }
+    next();
+  },
+  async (req, res) => {
+    const fb = initFirebaseAdmin();
+    if ((env.nodeEnv === 'production' || fb.enabled) && (req as AuthenticatedRequest).user?.role !== 'admin') {
       res.status(403).json({ error: 'Administrator privileges required to reset demo data.' });
       return;
     }
+    const result = await resetAndSeedDemoWorkspace();
+    res.json(result);
   }
-  const result = await resetAndSeedDemoWorkspace();
-  res.json(result);
-});
+);
 
 demoRoutes.post('/login', async (req, res) => {
   const store = getDataStore();
