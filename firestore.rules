@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && userDoc().role == 'admin';
+    }
+
+    function belongsToOrg(orgId) {
+      return isSignedIn() && userDoc().organizationId == orgId;
+    }
+
+    // Users: can read own profile; cannot self-elevate role to admin
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.role != 'admin';
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (request.auth.uid == userId && request.resource.data.role == resource.data.role)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Organizations: isolated to owning provider or admin
+    match /organizations/{orgId} {
+      allow read: if belongsToOrg(orgId) || isAdmin();
+      allow write: if false; // Sensitive mutations performed via verified Express Admin SDK backend
+    }
+
+    // NGO Profiles: NGO can read own profile; verification status mutations strictly backend/admin
+    match /ngoProfiles/{ngoId} {
+      allow read: if belongsToOrg(ngoId) || isAdmin();
+      allow write: if false;
+    }
+
+    // Organization-scoped operational collections (read isolated by organizationId; writes via backend transactions)
+    match /{col}/{docId} {
+      allow read: if col in [
+        'foodItems', 'recipes', 'inventoryItems', 'inventoryTransactions',
+        'historicalSales', 'demandForecasts', 'preparationPlans', 'dailyOperations',
+        'salesTransactions', 'surplusWorkflows', 'foodSafetyDeclarations',
+        'agentWorkflows', 'agentActions', 'notifications', 'auditLogs'
+      ] && (isAdmin() || belongsToOrg(resource.data.organizationId));
+      allow write: if false;
+    }
+
+    // Donation requests: readable only by assigned provider, assigned NGO, or admin
+    match /donationRequests/{reqId} {
+      allow read: if isAdmin() ||
+        belongsToOrg(resource.data.providerOrganizationId) ||
+        belongsToOrg(resource.data.ngoId);
+      allow write: if false;
+    }
+
+    match /donationEvents/{evId} {
+      allow read: if isAdmin() || belongsToOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /systemSettings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+build/
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Environment & Secrets (NEVER commit actual secrets)
+.env
+.env.local
+.env.*.local
+client/.env
+client/.env.local
+server/.env
+server/.env.local
+*service-account*.json
+*firebase-adminsdk*.json
+server/credentials/
+
+# Local development persistent data & logs
+server/data/store.json
+server/data/*.json
+*.log
+npm-debug.log*
+coverage/
+.vitest/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
