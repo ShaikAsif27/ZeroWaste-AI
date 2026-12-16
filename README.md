@@ -121,8 +121,8 @@ See [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for the complete 22-step walkthroug
 ### Deployment Setup Reference
 
 - **Backend (`server/`):** Deploy as a Node.js web service (e.g., Render using `render.yaml`, Railway, or Cloud Run) with environment variables from `server/.env.example`.
-- **Frontend (`client/`):** Deploy `client/dist` to Firebase Hosting (`firebase.json`) or Vercel (`client/vercel.json`) with `VITE_API_BASE_URL` pointing to your deployed backend `/api`.
-- **Firestore Rules & Indexes:** Deploy via Firebase CLI: `firebase deploy --only firestore:rules,firestore:indexes`.
+- **Frontend (`client/`):** Deploy `client/dist` to Firebase Hosting (`firebase.json`) or Vercel using the root `vercel.json` (`framework: "vite"`, `installCommand: "npm install"`, `buildCommand: "npm run build --workspace=client"`, `outputDirectory: "client/dist"`) with `VITE_API_BASE_URL` pointing to your deployed backend `/api`.
+- **Firestore Rules & Indexes:** Security rules (`firestore.rules`) are deployed to `zerowaste-ai-b9cef` (ruleset `3b02ee9d-9dc4-4d0b-a11a-2041f3429015`). To re-deploy rules and composite indexes via Firebase CLI, run `npx firebase login` then `npx firebase deploy --only firestore:rules,firestore:indexes --project zerowaste-ai-b9cef`.
 - **Cloud Demo Seeding:** Once `FIREBASE_PROJECT_ID` and `GOOGLE_APPLICATION_CREDENTIALS` are configured in `server/.env`, run `npm run seed:demo --workspace=server` to seed the isolated cloud demo workspace and Firebase Auth demo users.
 
 ### Free-Tier Hosting & Background Monitoring Limitations
