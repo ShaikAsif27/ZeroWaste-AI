@@ -111,7 +111,14 @@ See [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for the complete 22-step walkthroug
 
 ---
 
-## 8. Deployment Instructions
+## 8. Live Deployment & Hosting Details
+
+- **Public Frontend (Vercel):** https://zerowaste-ai-ten.vercel.app
+- **Public Backend API (Render):** https://zerowaste-ai-backend-jfv3.onrender.com
+- **Backend Health Endpoint:** https://zerowaste-ai-backend-jfv3.onrender.com/api/health
+- **GitHub Repository:** https://github.com/ShaikAsif27/ZeroWaste-AI
+
+### Deployment Setup Reference
 
 - **Backend (`server/`):** Deploy as a Node.js web service (e.g., Render using `render.yaml`, Railway, or Cloud Run) with environment variables from `server/.env.example`.
 - **Frontend (`client/`):** Deploy `client/dist` to Firebase Hosting (`firebase.json`) or Vercel (`client/vercel.json`) with `VITE_API_BASE_URL` pointing to your deployed backend `/api`.
